@@ -99,7 +99,8 @@ code, kbd, .chip { font-family: var(--mono); font-size: .9em; }
 
 /* Buttons: only two looks. Filled buttons do something (green: install free, copper: buy Pro);
    the turning halo means "Pro" and wraps the hero Pro button and the Pro card. Every button presses like a key.
-   A link whose href is #soon (link not live yet) shows its "soon" label instead, flat and still. */
+   A link whose href is #soon (link not live yet) shows its "soon" label instead. The green install button
+   keeps its full look ("Coming soon to Chrome"); other soon buttons go flat and still. */
 .btn {
   position: relative; overflow: hidden; isolation: isolate;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -131,8 +132,8 @@ code, kbd, .chip { font-family: var(--mono); font-size: .9em; }
 .btn.quiet:hover { background: color-mix(in srgb, var(--sheet) 88%, var(--pro)); }
 .btn.secondary { background: transparent; color: var(--ink); border-color: var(--muted); }
 .btn .soon { display: none; }
-.btn[href^="#soon"] { background: var(--sheet); color: var(--ink); border-color: var(--muted); border-style: dashed; box-shadow: none; transform: none; }
-.btn[href^="#soon"]::after { display: none; }
+.btn[href^="#soon"]:not(.primary) { background: var(--sheet); color: var(--ink); border-color: var(--muted); border-style: dashed; box-shadow: none; transform: none; }
+.btn[href^="#soon"]:not(.primary)::after { display: none; }
 .btn[href^="#soon"] .live { display: none; }
 .btn[href^="#soon"] .soon { display: inline; }
 .btn svg { width: 18px; height: 18px; flex: none; }
@@ -149,6 +150,9 @@ code, kbd, .chip { font-family: var(--mono); font-size: .9em; }
 .halo > * { border-radius: calc(var(--halo-r) - 1.5px); }
 .halo-btn .btn { box-shadow: none; }
 .halo-btn .btn:active { transform: translateY(2px); }
+/* Before launch the Pro buttons keep the halo, like the hero one: a dark key inside the turning edge, not a dashed outline. */
+.halo-btn .btn[href^="#soon"] { background: var(--sheet); color: var(--ink); border-style: solid; border-color: transparent; }
+.plan > .halo-btn { align-self: flex-start; }
 @keyframes halo { to { --halo-angle: 360deg; } }
 
 /* Sale capsule: a filled "−40%" whose copper tones drift slowly, then a light part with the occasion. */
@@ -355,11 +359,11 @@ section { scroll-margin-top: 24px; }
 .s-pay .rcpt b { color: var(--ink); }
 .s-pay .rcpt .total b { font-size: 1.5rem; }
 .s-pay .rcpt .next { border-top: 1px dashed var(--rule); margin-top: 8px; padding-top: 18px; }
-.s-pay .arrow { flex: 1; position: relative; height: 2px; min-width: 24px; background: color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 2px; animation: nudge 1.2s ease-in-out infinite; will-change: transform; }
+.s-pay .arrow { flex: none; width: 28px; margin: 0 auto; position: relative; height: 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 2px; animation: nudge 1.2s ease-in-out infinite; will-change: transform; }
 .s-pay .arrow::after { content: ''; position: absolute; right: -1px; top: 50%; width: 8px; height: 8px; border-top: 2px solid var(--accent); border-right: 2px solid var(--accent); transform: translateY(-50%) rotate(45deg); }
 @keyframes nudge { 50% { transform: translateX(6px); } }
 .s-pay .none { background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 1.125rem; border-radius: 999px; padding: 6px 16px; transform-origin: right center; animation: none-pop 3.6s var(--ease) infinite; }
-@keyframes none-pop { 0%, 55%, 100% { transform: scale(1); } 65% { transform: scale(1.22) translate(-4px, -2px); } 78% { transform: scale(1.1) translate(-2px, -1px); } }
+@keyframes none-pop { 0%, 55%, 71%, 100% { transform: scale(1); } 63% { transform: scale(1.22) translate(-4px, -2px); } }
 /* 5 — works where you write */
 .s-where .apps { width: min(390px, 92%); }
 .s-where .logos { margin: 0 0 16px; display: flex; gap: 10px; justify-content: center; }
@@ -405,7 +409,7 @@ section { scroll-margin-top: 24px; }
 .plan .price { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
 .plan .price > span { display: contents; }
 .plan .price strong { font-size: 2.75rem; line-height: 1; letter-spacing: -.02em; }
-.plan .price s { color: var(--muted); font-size: 1.125rem; text-decoration-thickness: 1.5px; }
+.plan .price s { color: var(--ink); opacity: .8; font-size: 1.375rem; font-weight: 600; text-decoration-color: var(--pro); text-decoration-thickness: 2px; }
 .plan .price span span { color: var(--quiet); }
 .plan ul { margin: 24px 0 28px; padding: 0; list-style: none; display: grid; gap: 12px; align-content: start; }
 .plan li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; }
@@ -415,6 +419,16 @@ section { scroll-margin-top: 24px; }
 .plan.pro .ck { background: color-mix(in srgb, var(--pro) 16%, transparent); }
 .plan.pro .ck svg { stroke: var(--pro); }
 .plan > .btn { margin-top: auto; align-self: flex-start; }
+/* Free card: what is only in Pro, in its own copper box, so it never reads as part of Free. */
+.pro-adds { margin: 0 0 28px; padding: 16px 18px; border: 1px dashed color-mix(in srgb, var(--pro) 45%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--pro) 7%, transparent); color: var(--muted); }
+.pro-adds p { margin: 0 0 12px; font-size: .8125rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--pro); }
+.pro-adds ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.pro-adds li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; }
+#pro-plan { scroll-margin-top: 32px; }
+.pro-adds a { display: inline-block; margin-top: 14px; font-size: .875rem; font-weight: 700; color: var(--pro); }
+.lk { width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; display: grid; place-items: center; border: 1px dashed color-mix(in srgb, var(--pro) 40%, transparent); }
+.lk svg { width: 11px; height: 11px; fill: none; stroke: color-mix(in srgb, var(--pro) 75%, var(--muted)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
 .plan .fine { margin-top: 14px; color: var(--muted); font-size: .875rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* What rivals' subscriptions add up to, next to Keyquill's one payment. Sourced, dated, no "same product" claim. */
@@ -519,6 +533,8 @@ section { scroll-margin-top: 24px; }
   .hero .actions .btn, .closing .btn { width: 100%; }
   .hero .actions .halo-btn { width: 100%; }
   .hero .actions .halo-btn .btn { flex: 1; }
+  .plan > .halo-btn { align-self: stretch; }
+  .plan > .halo-btn .btn { flex: 1; }
 }
 
 /* Reduced motion: no loops, no draw-in, no smooth scrolling. Function (the try-it box) still works. */
