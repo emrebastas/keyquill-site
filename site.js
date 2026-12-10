@@ -152,6 +152,92 @@
     let current = 0;
     let timer = 0;
     let visible = false;
+    // Scenes whose text changes run a small loop, only while selected and on screen. Each returns its stop function.
+    const runners = {
+      // New snippets drop into "Saved in this browser", one at a time.
+      dev(panel) {
+        const slot = panel.querySelector('.slot');
+        const original = [...slot.children];
+        const rows = [...original].reverse();
+        let i = 0;
+        let t = 0;
+        const step = () => {
+          if (i === 0) slot.textContent = '';
+          const li = rows[i].cloneNode(true);
+          li.classList.add('new');
+          slot.prepend(li);
+          i = (i + 1) % rows.length;
+          t = setTimeout(step, i === 0 ? 2600 : 1100);
+        };
+        step();
+        return () => { clearTimeout(t); slot.replaceChildren(...original); };
+      },
+      // The snippet count keeps going up.
+      unl(panel) {
+        const count = panel.querySelector('[data-count]');
+        const start = Number(count.textContent);
+        const t = setInterval(() => { count.textContent = String(Number(count.textContent) + 1); }, 1400);
+        return () => { clearInterval(t); count.textContent = String(start); };
+      },
+      // One app after another: its colour, a shortcut, then the full text.
+      where(panel) {
+        const logos = [...panel.querySelectorAll('.logo')];
+        const bar = panel.querySelector('.bar');
+        const app = panel.querySelector('.app');
+        const to = panel.querySelector('.to');
+        const typed = panel.querySelector('.typed');
+        const caret = () => Object.assign(document.createElement('span'), { className: 'caret' });
+        let i = 0;
+        let t1 = 0;
+        let t2 = 0;
+        const show = () => {
+          const d = logos[i].dataset;
+          logos.forEach((l, k) => l.classList.toggle('on', k === i));
+          bar.style.background = d.bg;
+          bar.style.color = d.fg;
+          app.textContent = d.name;
+          to.textContent = d.to;
+          typed.replaceChildren(Object.assign(document.createElement('span'), { className: 'chip', textContent: d.short }), caret());
+          t2 = setTimeout(() => typed.replaceChildren(d.full, caret()), 700);
+          i = (i + 1) % logos.length;
+          t1 = setTimeout(show, 2400);
+        };
+        show();
+        return () => { clearTimeout(t1); clearTimeout(t2); };
+      },
+      // An exported file comes in: the count climbs to its total and the list fills.
+      sw(panel) {
+        const count = panel.querySelector('[data-imported]');
+        const list = panel.querySelector('.rows');
+        const done = panel.querySelector('.done');
+        const rows = [...list.children];
+        const total = Number(count.textContent);
+        let n = 0;
+        let t = 0;
+        const step = () => {
+          if (n === 0) { list.textContent = ''; done.classList.remove('on'); }
+          n = Math.min(total, n + 2);
+          count.textContent = String(n);
+          const want = Math.min(rows.length, Math.floor(n / 8));
+          while (list.children.length < want) {
+            const li = rows[list.children.length].cloneNode(true);
+            li.classList.add('new');
+            list.append(li);
+          }
+          if (n === total) { done.classList.add('on'); n = 0; t = setTimeout(step, 2500); }
+          else t = setTimeout(step, 70);
+        };
+        step();
+        return () => { clearTimeout(t); list.replaceChildren(...rows); count.textContent = String(total); done.classList.add('on'); };
+      },
+    };
+    let stopRunner = null;
+    const run = () => {
+      if (stopRunner) { stopRunner(); stopRunner = null; }
+      const panel = document.getElementById(tabs[current].getAttribute('aria-controls'));
+      const go = runners[panel.id.replace('why-scene-', '')];
+      if (go && visible && !reduce.matches) stopRunner = go(panel);
+    };
     const select = (i, focus) => {
       current = (i + tabs.length) % tabs.length;
       tabs.forEach((t, k) => {
@@ -161,12 +247,16 @@
         document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
       });
       if (focus) tabs[current].focus();
+      run();
       if (bar && !why.classList.contains('stopped')) {
+        bar.style.setProperty('--dwell', dwell() + 'ms');
         bar.classList.remove('run');
         void bar.offsetWidth;
         bar.classList.add('run');
       }
     };
+    // How long autoplay stays on the current scene: the apps scene needs time to show all four apps.
+    const dwell = () => Number(document.getElementById(tabs[current].getAttribute('aria-controls')).dataset.dwell) || 4500;
     const stop = () => {
       why.classList.add('stopped');
       clearTimeout(timer);
@@ -177,7 +267,7 @@
       timer = setTimeout(() => {
         if (visible && !document.hidden) select(current + 1);
         tick();
-      }, 4500);
+      }, dwell());
     };
     tabs.forEach((t, k) => {
       t.addEventListener('click', () => { stop(); select(k); });
@@ -195,7 +285,10 @@
     if (reduce.matches) stop();
     else {
       if ('IntersectionObserver' in window) {
-        new IntersectionObserver((entries) => { visible = entries.some((e) => e.isIntersecting); }, { threshold: 0.3 }).observe(why);
+        new IntersectionObserver((entries) => {
+          const now = entries.some((e) => e.isIntersecting);
+          if (now !== visible) { visible = now; run(); }
+        }, { threshold: 0.3 }).observe(why);
       } else visible = true;
       select(0);
       tick();
