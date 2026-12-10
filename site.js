@@ -1,4 +1,4 @@
-// Keyquill site: the hero demo loop, the try-it box and the Pro edge. Everything here is optional:
+// Keyquill site: the hero demo loop and the try-it box. Everything here is optional:
 // without it the page shows a finished expansion and the try-it box is a plain text box.
 (() => {
   'use strict';
@@ -13,7 +13,9 @@
         { prefix: '', trigger: '/hi', what: 'Fill-in field', field: 'Name', value: 'Lena', text: 'Hi Lena, thanks for getting back to me so quickly.' },
       ],
       on: 'Keyquill is on',
-      tryShortcuts: { '/thanks': 'Thanks so much, I really appreciate it!', '/addr': '14 Harbour Street, Leeds LS1 4DY' },
+      tryShortcuts: { '/thanks': 'Thanks so much, I really appreciate it!', '/addr': '14 Harbour Street, Leeds LS1 4DY', '/sig': 'Best regards,\nAlex Moreno\nStudio Lane' },
+      drafts: ['Hi Emre, does it work with Outlook on the web?', 'Hi Emre, can I share snippets with my team?', 'Hi Emre, can I move snippets to a new laptop?'],
+      tryFill: { trigger: '/hi', text: (name) => `Hi ${name}, thanks for getting back to me so quickly.` },
     },
     tr: {
       cases: [
@@ -22,9 +24,23 @@
         { prefix: '', trigger: '/selam', what: 'Doldurma alanı', field: 'Ad', value: 'Ece', text: 'Merhaba Ece, bu kadar hızlı döndüğün için teşekkürler.' },
       ],
       on: 'Keyquill açık',
-      tryShortcuts: { '/tesekkur': 'Çok teşekkür ederim, gerçekten minnettarım!', '/adres': 'Moda Cad. No: 14, 34710 Kadıköy / İstanbul' },
+      tryShortcuts: { '/tesekkur': 'Çok teşekkür ederim, gerçekten minnettarım!', '/adres': 'Moda Cad. No: 14, 34710 Kadıköy / İstanbul', '/imza': 'Saygılarımla,\nDeniz Aksoy\nAtölye Liman' },
+      drafts: ['Merhaba Emre, Outlook web’de çalışıyor mu?', 'Merhaba Emre, kısayolları ekibimle paylaşabilir miyim?', 'Merhaba Emre, kısayolları yeni bilgisayara taşıyabilir miyim?'],
+      tryFill: { trigger: '/selam', text: (name) => `Merhaba ${name}, bu kadar hızlı döndüğün için teşekkürler.` },
     },
   }[lang];
+
+  /* ---------- Sale over: the buy link drops the expired discount code ---------- */
+  if (document.documentElement.classList.contains('sale-over')) {
+    document.querySelectorAll('a[href*="discount_code="]').forEach((a) => {
+      const u = new URL(a.href);
+      u.searchParams.delete('discount_code');
+      a.setAttribute('href', u.href);
+    });
+  }
+
+  /* ---------- Footer year ---------- */
+  document.querySelectorAll('[data-year]').forEach((y) => (y.textContent = String(new Date().getFullYear())));
 
   const today = () => new Date().toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -128,27 +144,167 @@
     })();
   }
 
+  /* ---------- Why: the list selects a scene; it cycles while on screen until someone uses it ---------- */
+  const why = document.querySelector('[data-why]');
+  if (why) {
+    const tabs = [...why.querySelectorAll('[role="tab"]')];
+    const bar = why.querySelector('.why-bar');
+    let current = 0;
+    let timer = 0;
+    let visible = false;
+    const select = (i, focus) => {
+      current = (i + tabs.length) % tabs.length;
+      tabs.forEach((t, k) => {
+        const on = k === current;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (focus) tabs[current].focus();
+      if (bar && !why.classList.contains('stopped')) {
+        bar.classList.remove('run');
+        void bar.offsetWidth;
+        bar.classList.add('run');
+      }
+    };
+    const stop = () => {
+      why.classList.add('stopped');
+      clearTimeout(timer);
+    };
+    const tick = () => {
+      clearTimeout(timer);
+      if (why.classList.contains('stopped')) return;
+      timer = setTimeout(() => {
+        if (visible && !document.hidden) select(current + 1);
+        tick();
+      }, 4500);
+    };
+    tabs.forEach((t, k) => {
+      t.addEventListener('click', () => { stop(); select(k); });
+      t.addEventListener('keydown', (e) => {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        if (e.key === 'Home' || e.key === 'End' || step) {
+          e.preventDefault();
+          stop();
+          select(e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : k + step, true);
+        }
+      });
+    });
+    why.addEventListener('pointerenter', stop);
+    why.addEventListener('focusin', stop);
+    if (reduce.matches) stop();
+    else {
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => { visible = entries.some((e) => e.isIntersecting); }, { threshold: 0.3 }).observe(why);
+      } else visible = true;
+      select(0);
+      tick();
+    }
+  }
+
+  /* ---------- FAQ message card: an example question types itself while the card is on screen ---------- */
+  const draft = document.querySelector('[data-draft]');
+  if (draft) {
+    if (reduce.matches) draft.textContent = T.drafts[0];
+    else {
+      let seen = !('IntersectionObserver' in window);
+      if (!seen) new IntersectionObserver((entries) => { seen = entries.some((e) => e.isIntersecting); }).observe(draft);
+      (async () => {
+        for (let i = 0; ; i = (i + 1) % T.drafts.length) {
+          draft.textContent = '';
+          for (const ch of T.drafts[i]) {
+            while (!seen || document.hidden) await wait(300);
+            draft.textContent += ch;
+            await wait(40 + Math.random() * 30);
+          }
+          await wait(2600);
+        }
+      })();
+    }
+  }
+
+  /* ---------- Closing card: keys light up as if typing, only while the card is on screen ---------- */
+  const keys = document.querySelector('.closing .keys');
+  if (keys) {
+    for (let i = 0; i < 80; i++) keys.append(document.createElement('i'));
+    if (!reduce.matches) {
+      let seen = !('IntersectionObserver' in window);
+      if (!seen) new IntersectionObserver((entries) => { seen = entries.some((e) => e.isIntersecting); }).observe(keys.parentElement);
+      const all = keys.children;
+      setInterval(() => {
+        if (!seen || document.hidden) return;
+        const k = all[Math.floor(Math.random() * all.length)];
+        k.classList.add('lit');
+        if (Math.random() < 0.18) k.classList.add('p');
+        setTimeout(() => k.classList.remove('lit', 'p'), 260);
+      }, 140);
+    }
+  }
+
   /* ---------- Try it yourself ---------- */
   const tryBox = document.querySelector('[data-try] textarea');
   if (tryBox) {
     const map = { ...T.tryShortcuts, '/date': null, '/tarih': null };
+    const prompt = document.querySelector('.try-prompt');
+    const nameInput = prompt?.querySelector('input');
+    let fillRange = null;
+    // The box grows with its text up to a limit, then scrolls; it can't be dragged larger.
+    const grow = () => {
+      tryBox.style.height = 'auto';
+      tryBox.style.height = `${Math.min(tryBox.scrollHeight + 2, 320)}px`;
+    };
+    const pulse = () => {
+      tryBox.classList.remove('pulse');
+      void tryBox.offsetWidth;
+      tryBox.classList.add('pulse');
+      setTimeout(() => tryBox.classList.remove('pulse'), 600);
+    };
+    const closePrompt = () => {
+      if (prompt) prompt.hidden = true;
+      fillRange = null;
+      tryBox.focus();
+    };
+    const atWordStart = (before, trigger) => {
+      const prev = before.charAt(before.length - trigger.length - 1);
+      return !prev || /\s/.test(prev);
+    };
     const expand = () => {
       const end = tryBox.selectionEnd;
       const before = tryBox.value.slice(0, end);
+      const fill = T.tryFill;
+      if (prompt && before.endsWith(fill.trigger) && atWordStart(before, fill.trigger)) {
+        fillRange = [end - fill.trigger.length, end];
+        nameInput.value = '';
+        prompt.hidden = false;
+        nameInput.focus();
+        return;
+      }
       for (const trigger of Object.keys(map)) {
-        if (!before.endsWith(trigger)) continue;
-        const prev = before.charAt(before.length - trigger.length - 1);
-        if (prev && !/\s/.test(prev)) continue;
+        if (!before.endsWith(trigger) || !atWordStart(before, trigger)) continue;
         if ((trigger === '/date' && lang === 'tr') || (trigger === '/tarih' && lang === 'en')) continue;
         const text = map[trigger] ?? today();
         tryBox.setRangeText(text, end - trigger.length, end, 'end');
-        tryBox.classList.remove('pulse');
-        void tryBox.offsetWidth;
-        tryBox.classList.add('pulse');
-        setTimeout(() => tryBox.classList.remove('pulse'), 600);
+        pulse();
+        grow();
         return;
       }
     };
+    nameInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePrompt();
+      } else if (e.key === 'Enter' && fillRange) {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        if (!name) return;
+        const [start, stop] = fillRange;
+        tryBox.setRangeText(T.tryFill.text(name), start, stop, 'end');
+        closePrompt();
+        pulse();
+        grow();
+      }
+    });
+    tryBox.addEventListener('input', grow);
     tryBox.addEventListener('input', (e) => {
       if (e.inputType && !e.inputType.startsWith('insert')) return;
       expand();
@@ -163,20 +319,5 @@
         expand();
       }),
     );
-  }
-
-  /* ---------- Pro edge draws in once ---------- */
-  const pro = document.querySelector('[data-pro]');
-  if (pro) {
-    if (reduce.matches || !('IntersectionObserver' in window)) pro.classList.add('drawn');
-    else {
-      const io = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          pro.classList.add('drawn');
-          io.disconnect();
-        }
-      }, { threshold: 0.4 });
-      io.observe(pro);
-    }
   }
 })();
