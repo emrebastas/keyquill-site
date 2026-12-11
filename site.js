@@ -3,7 +3,8 @@
 (() => {
   'use strict';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const lang = document.documentElement.lang === 'tr' ? 'tr' : 'en';
+  const lang = ['tr', 'de'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en';
+  const DATE = { en: '/date', tr: '/tarih', de: '/datum' };
 
   const T = {
     en: {
@@ -28,6 +29,17 @@
       drafts: ['Merhaba Emre, Outlook web’de çalışıyor mu?', 'Merhaba Emre, kısayolları ekibimle paylaşabilir miyim?', 'Merhaba Emre, kısayolları yeni bilgisayara taşıyabilir miyim?'],
       tryFill: { trigger: '/selam', text: (name) => `Merhaba ${name}, bu kadar hızlı döndüğün için teşekkürler.` },
     },
+    de: {
+      cases: [
+        { prefix: 'Danke für die Anmerkungen. Den überarbeiteten Entwurf schicke ich dir bis Freitag.\n\n', trigger: '/sig', what: 'Signatur', text: 'Viele Grüße\nLena Hoffmann\nAtelier Hafen' },
+        { prefix: 'Hier ist die Adresse für die Muster:\n', trigger: '/adr', what: 'Adresse', text: 'Atelier Hafen\nHafenstraße 14\n20359 Hamburg' },
+        { prefix: '', trigger: '/hallo', what: 'Feld zum Ausfüllen', field: 'Name', value: 'Jonas', text: 'Hallo Jonas, danke für deine schnelle Antwort.' },
+      ],
+      on: 'Keyquill ist aktiv',
+      tryShortcuts: { '/danke': 'Vielen Dank, das weiß ich echt zu schätzen!', '/adr': 'Hafenstraße 14, 20359 Hamburg', '/sig': 'Viele Grüße\nLena Hoffmann\nAtelier Hafen' },
+      drafts: ['Hallo Emre, funktioniert es mit Outlook im Web?', 'Hallo Emre, kann ich Textbausteine mit meinem Team teilen?', 'Hallo Emre, kann ich meine Textbausteine auf einen neuen Laptop mitnehmen?'],
+      tryFill: { trigger: '/hallo', text: (name) => `Hallo ${name}, danke für deine schnelle Antwort.` },
+    },
   }[lang];
 
   /* ---------- Sale over: the buy link drops the expired discount code ---------- */
@@ -42,7 +54,7 @@
   /* ---------- Footer year ---------- */
   document.querySelectorAll('[data-year]').forEach((y) => (y.textContent = String(new Date().getFullYear())));
 
-  const today = () => new Date().toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const today = () => new Date().toLocaleDateString({ en: 'en-GB', tr: 'tr-TR', de: 'de-DE' }[lang], { day: 'numeric', month: 'long', year: 'numeric' });
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* ---------- Hero demo ---------- */
@@ -343,7 +355,7 @@
   /* ---------- Try it yourself ---------- */
   const tryBox = document.querySelector('[data-try] textarea');
   if (tryBox) {
-    const map = { ...T.tryShortcuts, '/date': null, '/tarih': null };
+    const map = { ...T.tryShortcuts, '/date': null, '/tarih': null, '/datum': null };
     const prompt = document.querySelector('.try-prompt');
     const nameInput = prompt?.querySelector('input');
     let fillRange = null;
@@ -380,7 +392,7 @@
       }
       for (const trigger of Object.keys(map)) {
         if (!before.endsWith(trigger) || !atWordStart(before, trigger)) continue;
-        if ((trigger === '/date' && lang === 'tr') || (trigger === '/tarih' && lang === 'en')) continue;
+        if (Object.values(DATE).includes(trigger) && trigger !== DATE[lang]) continue;
         const text = map[trigger] ?? today();
         tryBox.setRangeText(text, end - trigger.length, end, 'end');
         pulse();
