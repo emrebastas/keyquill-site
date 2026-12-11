@@ -17,6 +17,7 @@
   --accent: #0D7468;
   --on-accent: #FFFFFF;
   --soft: #DCEBE7;
+  --btn-deep: var(--sheet);
   --pro: #A65826;
   --on-pro: #FFFFFF;
   --danger: #B3261E;
@@ -43,6 +44,7 @@
     --accent: #3FC2AE;
     --on-accent: #06201B;
     --soft: #163430;
+    --btn-deep: #050807;
     --pro: #E8975C;
     --on-pro: #2A1405;
     --danger: #F2877D;
@@ -128,8 +130,9 @@ code, kbd, .chip { font-family: var(--mono); font-size: .9em; }
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 4px 0 var(--edge-pro), 0 12px 26px -12px color-mix(in srgb, var(--pro) 60%, transparent);
 }
 .btn.pro:active { box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 0 0 var(--edge-pro); }
-.btn.quiet { background: var(--sheet); color: var(--ink); min-height: 43px; padding: 9px 14px 9px 16px; }
-.btn.quiet:hover { background: color-mix(in srgb, var(--sheet) 88%, var(--pro)); }
+.btn.quiet { background: linear-gradient(160deg, var(--sheet) 0%, var(--btn-deep) 100%); color: var(--ink); min-height: 43px; padding: 9px 14px 9px 16px; }
+.btn.quiet:hover { background: linear-gradient(160deg, color-mix(in srgb, var(--sheet) 88%, var(--pro)) 0%, var(--btn-deep) 100%); }
+.btn .paid { font-weight: 500; color: var(--muted); }
 .btn.secondary { background: transparent; color: var(--ink); border-color: var(--muted); }
 .btn .soon { display: none; }
 .btn[href^="#soon"]:not(.primary) { background: var(--sheet); color: var(--ink); border-color: var(--muted); border-style: dashed; box-shadow: none; transform: none; }
@@ -148,10 +151,11 @@ code, kbd, .chip { font-family: var(--mono); font-size: .9em; }
   animation: halo 8s linear infinite;
 }
 .halo > * { border-radius: calc(var(--halo-r) - 1.5px); }
+.halo-btn { position: relative; }
 .halo-btn .btn { box-shadow: none; }
 .halo-btn .btn:active { transform: translateY(2px); }
 /* Before launch the Pro buttons keep the halo, like the hero one: a dark key inside the turning edge, not a dashed outline. */
-.halo-btn .btn[href^="#soon"] { background: var(--sheet); color: var(--ink); border-style: solid; border-color: transparent; }
+.halo-btn .btn[href^="#soon"] { background: linear-gradient(160deg, var(--sheet) 0%, var(--btn-deep) 100%); color: var(--ink); border-style: solid; border-color: transparent; }
 .plan > .halo-btn { align-self: flex-start; }
 @keyframes halo { to { --halo-angle: 360deg; } }
 
@@ -166,6 +170,8 @@ code, kbd, .chip { font-family: var(--mono); font-size: .9em; }
 .deal > span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: ping 2.4s ease-out infinite; }
 .deal.mini { border: 0; }
 .deal.mini b { padding: 4px 7px; border-radius: 999px; font-size: .75rem; }
+/* Hero Pro button: the −% badge sits half outside the top-right corner, so the button stays short. */
+.deal.corner { position: absolute; top: 0; right: 12px; transform: translateY(-50%); z-index: 1; pointer-events: none; box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
 @keyframes deal { to { background-position: -200% 0; } }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 70%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 @media (prefers-color-scheme: dark) { .deal > span { color: #F6C9A3; } }
@@ -405,6 +411,7 @@ section { scroll-margin-top: 24px; }
 .plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .plan { position: relative; background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; }
 .plan h3 { font-size: 1.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.plan h3 .term { font-weight: 500; font-size: 1rem; color: var(--muted); }
 .plan .price { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
 .plan .price > span { display: contents; }
 .plan .price strong { font-size: 2.75rem; line-height: 1; letter-spacing: -.02em; }
