@@ -151,9 +151,16 @@ code, kbd, .chip { font-family: var(--mono); font-size: .9em; }
   animation: halo 8s linear infinite;
 }
 .halo > * { border-radius: calc(var(--halo-r) - 1.5px); }
-.halo-btn { position: relative; }
+/* A halo button moves as one piece: the edge sinks with the key, so the coloured rim stays whole on press.
+   Like the green key it stands on a 3px copper edge that disappears when pressed. */
+.halo-btn {
+  position: relative; transition: transform .12s var(--ease), box-shadow .12s var(--ease);
+  box-shadow: 0 3px 0 var(--edge-pro), 0 0 30px -10px color-mix(in srgb, var(--pro) 60%, transparent);
+}
+.halo-btn:hover { transform: translateY(-1px); }
+.halo-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge-pro), 0 0 30px -10px color-mix(in srgb, var(--pro) 60%, transparent); }
 .halo-btn .btn { box-shadow: none; }
-.halo-btn .btn:active { transform: translateY(2px); }
+.halo-btn .btn:hover, .halo-btn .btn:active { transform: none; }
 /* Before launch the Pro buttons keep the halo, like the hero one: a dark key inside the turning edge, not a dashed outline. */
 .halo-btn .btn[href^="#soon"] { background: linear-gradient(160deg, var(--sheet) 0%, var(--btn-deep) 100%); color: var(--ink); border-style: solid; border-color: transparent; }
 .plan > .halo-btn { align-self: flex-start; }
