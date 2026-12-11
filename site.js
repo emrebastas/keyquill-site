@@ -319,14 +319,20 @@
   /* ---------- Closing card: keys light up as if typing, only while the card is on screen ---------- */
   const keys = document.querySelector('.closing .keys');
   if (keys) {
-    for (let i = 0; i < 80; i++) keys.append(document.createElement('i'));
+    // Enough keys to fill the card at any width, so no row ends short; the extra ones sit outside and are clipped.
+    for (let i = 0; i < 160; i++) keys.append(document.createElement('i'));
     if (!reduce.matches) {
       let seen = !('IntersectionObserver' in window);
       if (!seen) new IntersectionObserver((entries) => { seen = entries.some((e) => e.isIntersecting); }).observe(keys.parentElement);
       const all = keys.children;
       setInterval(() => {
         if (!seen || document.hidden) return;
-        const k = all[Math.floor(Math.random() * all.length)];
+        // light only keys inside the card: a few tries, the clipped ones are skipped
+        let k;
+        for (let t = 0; t < 6; t++) {
+          k = all[Math.floor(Math.random() * all.length)];
+          if (k.offsetTop + k.offsetHeight <= keys.clientHeight) break;
+        }
         k.classList.add('lit');
         if (Math.random() < 0.18) k.classList.add('p');
         setTimeout(() => k.classList.remove('lit', 'p'), 260);
