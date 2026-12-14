@@ -292,6 +292,12 @@
         }
       });
     });
+    // Turning on "reduce motion" while the page is open stops the cycle and the running scene.
+    reduce.addEventListener?.('change', (e) => {
+      if (!e.matches) return;
+      stop();
+      if (stopRunner) { stopRunner(); stopRunner = null; }
+    });
     why.addEventListener('pointerenter', stop);
     why.addEventListener('focusin', stop);
     if (reduce.matches) stop();
